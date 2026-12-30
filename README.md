@@ -2,7 +2,7 @@
 
 **Site e painel de gestão de um negócio de cookies artesanais, em uso no dia a dia.**
 
-O site mostra o cardápio, e os pedidos chegam pelo WhatsApp. O dono controla vendas, fiado, estoque, produção, compras e custos por um painel pensado primeiro para o celular.
+Os pedidos chegam pelo WhatsApp, e o site leva a cliente até lá. O dono controla vendas, fiado, estoque, produção, compras e custos por um painel pensado primeiro para o celular.
 
 > Este repositório é só a **apresentação** do projeto. O código é privado (veja o fim da página).
 
@@ -15,12 +15,23 @@ O site mostra o cardápio, e os pedidos chegam pelo WhatsApp. O dono controla ve
 
 ---
 
+## Números
+
+| | |
+|---|---|
+| **160+** regras de negócio escritas | mais de 110 confirmadas com o dono |
+| **100** operações entre a tela e o servidor | vendas, fiado, produção, compras, custos e Pix |
+| **48** mudanças de banco versionadas | guardadas em ordem, uma por assunto |
+| **190** envios de código | desde junho de 2026 |
+
+---
+
 ## Mapa do negócio
 
 ```mermaid
 flowchart LR
     subgraph VENDA["Três canais de venda"]
-        SITE["WhatsApp<br/>(cardápio no site)"]
+        SITE["Pedido<br/>pelo WhatsApp"]
         FIA["Fiado<br/>(estabelecimentos parceiros)"]
         DIR["Venda direta<br/>(pedido manual)"]
     end
@@ -44,7 +55,7 @@ flowchart LR
 
 ## O que faz
 
-**Site do cliente:** cardápio com os sabores e pedido pelo WhatsApp.
+**Site:** leva quem quer comprar para o WhatsApp e abre a cobrança por Pix.
 
 **Painel do dono**, feito para ser usado no celular entre uma entrega e outra:
 
@@ -78,6 +89,78 @@ flowchart LR
 
 ---
 
+## Do cookie anotado ao dinheiro recebido
+
+```mermaid
+sequenceDiagram
+    actor P as Quem compra
+    actor D as Dono
+    participant S as Sistema
+    participant B as Banco de dados
+    P->>D: leva os cookies e anota
+    D->>S: registra a venda, sabor por sabor
+    S->>B: grava a venda e acerta o estoque juntos
+    B-->>S: confirma, ou recusa tudo
+    Note over S,B: no fim do mês, as compras viram um fechamento
+    D->>S: abre a cobrança da pessoa
+    S-->>P: mensagem pronta no WhatsApp com o link do Pix
+    P->>S: abre o link
+    S->>B: este código é mesmo da loja?
+    B-->>S: sim
+    S-->>P: mostra o QR code
+    P->>D: paga
+    D->>S: dá baixa
+    S->>B: a venda passa a contar como dinheiro recebido
+```
+
+**O que esse desenho garante:** fiado não aparece como dinheiro antes de ser pago, e venda e estoque nunca ficam um sem o outro.
+
+### Por onde passa um lote de produção
+
+```mermaid
+stateDiagram-v2
+    state "Produzido" as A
+    state "Levado para vender" as B
+    state "Conferência" as C
+    state "Ajuste" as R
+    state "Encerrado" as E
+    [*] --> A
+    A --> B: sai do estoque
+    B --> C: vendas abatidas do lote
+    C --> R: a conta não bate
+    R --> C: diz de onde saiu cada cookie
+    C --> E: tudo explicado
+    E --> [*]
+```
+
+### Como os dados se ligam
+
+```mermaid
+erDiagram
+    ESTABELECIMENTO["Estabelecimento"]
+    CLIENTE["Cliente"]
+    VENDA["Venda"]
+    FECHAMENTO["Fechamento"]
+    ITEM["Item da venda"]
+    SABOR["Sabor"]
+    RECEITA["Receita"]
+    INGREDIENTE["Ingrediente"]
+    COMPRA["Compra"]
+    ESTABELECIMENTO ||--o{ CLIENTE : tem
+    CLIENTE ||--o{ VENDA : faz
+    CLIENTE ||--o{ FECHAMENTO : recebe
+    FECHAMENTO ||--o{ VENDA : junta
+    VENDA ||--|{ ITEM : "contém"
+    SABOR ||--o{ ITEM : aparece
+    SABOR ||--o{ RECEITA : usa
+    INGREDIENTE ||--o{ RECEITA : entra
+    COMPRA ||--o{ INGREDIENTE : abastece
+```
+
+Visão simplificada: mostra as ligações, não o banco inteiro.
+
+---
+
 ## Problemas reais e como resolvi
 
 | Problema | Decisão | Por quê |
@@ -99,6 +182,6 @@ Tudo, do começo ao fim: entender como o negócio vende, desenhar as telas para 
 
 ## Sobre o código
 
-O código é **privado por ser de um negócio em funcionamento**. Mostro a arquitetura e trechos em entrevista.
+O código é **privado por ser de um negócio em funcionamento**. Em entrevista, mostro o sistema funcionando, a arquitetura e trechos do código.
 
 Contato: [LinkedIn](https://www.linkedin.com/in/neemiasjls/)
