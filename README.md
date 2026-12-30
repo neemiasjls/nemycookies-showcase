@@ -2,7 +2,7 @@
 
 **Site e painel de gestão de um negócio de cookies artesanais, em uso no dia a dia.**
 
-O site mostra o cardápio, e os pedidos chegam pelo WhatsApp. O dono controla vendas, fiado, estoque, produção, compras e custos por um painel pensado primeiro para o celular. Começou como loja de delivery com pagamento online; hoje é usado principalmente como ferramenta de gestão (o checkout online está desligado, sem apagar o código, e volta com uma chave de configuração).
+O site mostra o cardápio, e os pedidos chegam pelo WhatsApp. O dono controla vendas, fiado, estoque, produção, compras e custos por um painel pensado primeiro para o celular.
 
 > Este repositório é só a **apresentação** do projeto. O código é privado (veja o fim da página).
 
@@ -44,23 +44,22 @@ flowchart LR
 
 ## O que faz
 
-### Site do cliente
-Cardápio com os sabores, pedido pelo WhatsApp e uma página de privacidade que diz o que é guardado e por quanto tempo.
+**Site do cliente:** cardápio com os sabores e pedido pelo WhatsApp.
 
-O que o negócio não usa agora fica **desligado por chave, sem apagar código nem dados**: o carrinho com checkout do Mercado Pago e a área da cliente com programa de pontos. Enquanto a chave está desligada, o servidor também recusa o pedido, não só a tela.
+**Painel do dono**, feito para ser usado no celular entre uma entrega e outra:
 
-### Painel do dono
-- **Fiado:** caderneta dos estabelecimentos parceiros — quem comprou, quanto deve e quando pagou, com fechamento antecipado ou parcial e mensagem de cobrança com o link do Pix. Quem atrasou pode juntar o fechamento vencido com o próximo numa cobrança só.
-- **Pix na rua:** botão por sabor que soma o total e gera um QR code grande, com copia e cola e envio do link.
-- **Levei para vender:** o que saiu para a rua, o que vendeu e o que voltou, com o resultado guardado no fechamento. Se um sabor vendido não estava na lista do dia, o painel pergunta de onde ele saiu, para o estoque não mentir.
-- **Vendas, pedidos e pedido manual:** os três canais de venda num lugar só, com a taxa do cartão em porcentagem ou pelo valor que de fato caiu.
-- **Estoque, produção e compras:** lotes de produção, gastos e o custo real de cada sabor. Cada compra fica "a anotar" até ir para a planilha de gastos, e um botão copia as compras já no formato dela. Uma nota mista é separada por categoria.
-- **Precificação e histórico:** margem por sabor e evolução das vendas.
-- **Etiquetas:** gera as etiquetas dos produtos em PDF.
+| Parte | Para que serve |
+|---|---|
+| Vendas | junta os três canais num lugar só |
+| Fiado | quem comprou, quanto deve e a cobrança com Pix |
+| Pix na rua | soma o pedido e mostra o QR code na hora |
+| Produção e estoque | lotes, o que saiu para vender e o que voltou |
+| Compras e custos | custo real de cada sabor |
+| Preços e histórico | margem por sabor e evolução das vendas |
 
 ---
 
-## Arquitetura
+## Estrutura
 
 ```mermaid
 flowchart LR
@@ -71,18 +70,30 @@ flowchart LR
         DB[("PostgreSQL<br/>com RLS")]
         FN["Funções SQL<br/>e Edge Functions"]
     end
-    FN -.->|"checkout desligado"| MP["Mercado Pago"]
 ```
 
-- **Login do painel em sessões no banco:** mostra os aparelhos conectados, permite sair de todos e trava tentativas repetidas sem trancar o dono do lado de fora.
-- **Pix conferido no servidor:** a página de pagamento só mostra o QR code se ele for mesmo o da loja, e o painel avisa quando a chave mudou.
-- **Dado só enquanto serve (LGPD):** uma rotina diária apaga os dados pessoais de quem não compra há 2 anos e não deve nada.
-- **Segurança no banco:** acesso controlado por RLS (cada linha só para quem pode ver) e regras sensíveis em funções do servidor.
-- **Política de segurança de conteúdo (CSP)** conferida a cada build.
-- **Funções do servidor fechadas:** aceitam chamadas só do próprio site, devolvem erro genérico (sem detalhe do banco) e não guardam telefone no histórico.
-- **Site no ar igual ao build:** depois de publicar, um script compara arquivo por arquivo.
-- **Falha nunca é calada:** se a internet cai no meio de uma baixa, o painel avisa em vez de fingir que gravou.
-- **Celular primeiro:** o painel foi desenhado para ser usado entre uma entrega e outra.
+- **Telas:** um site só, com a parte da cliente e o painel do dono.
+- **Regras no servidor:** o que envolve dinheiro e permissão é conferido no banco, não só na tela.
+- **Dado pessoal só enquanto serve:** uma rotina apaga o que não é mais necessário (LGPD).
+
+---
+
+## Problemas reais e como resolvi
+
+| Problema | Decisão | Por quê |
+|---|---|---|
+| A internet cai na rua, no meio de uma baixa | O painel avisa que não gravou, em vez de seguir como se tivesse dado certo | Uma venda que some em silêncio vira dívida errada na caderneta |
+| Um sabor vendido não estava na lista do dia | O sistema pergunta de onde ele saiu antes de fechar | Estoque que aceita qualquer número para de servir |
+| Quem atrasou o fiado volta a comprar | O fechamento vencido se junta ao próximo numa cobrança só | Duas cobranças confundem o parceiro e atrasam as duas |
+| QR code de Pix pode ser adulterado | A página só mostra o código depois de o servidor confirmar que ele é da loja | O dinheiro iria para outra conta sem ninguém perceber |
+| O pagamento online deixou de ser usado | Ficou desligado por chave, na tela e no servidor, sem apagar nada | Volta quando o negócio precisar, sem refazer |
+| Publicação que parece ter dado certo | Um script compara o site no ar com o que foi gerado, arquivo por arquivo | "Publicado" passa a ser fato conferido |
+
+---
+
+## O que eu fiz
+
+Tudo, do começo ao fim: entender como o negócio vende, desenhar as telas para o celular, modelar o banco, escrever as regras de dinheiro e estoque, cuidar da segurança e da privacidade, publicar e manter em uso.
 
 ---
 
